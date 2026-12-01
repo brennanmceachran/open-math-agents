@@ -7,8 +7,8 @@ variable {V U : Type*} [DecidableEq V] [DecidableEq U]
 
 /-- Exponentially few q-subsets lose lower regularity on one side. The input
 regularity tolerance is independent of class size and sampling density. -/
-theorem sample (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
-    ∃ η C : ℝ,0<η ∧ 0<C ∧ ∀ (A : Finset U) (B : Finset V) (T : U → Finset V)
+theorem universal (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
+    ∃ η C : ℝ,0<η ∧ 0<C ∧ ∀ (U V : Type*) [DecidableEq U] [DecidableEq V] (A : Finset U) (B : Finset V) (T : U → Finset V)
       (p d : ℝ) (q : ℕ),0<p → p≤1 → 0≤d → d≤2*p → C≤p*q → 2*q≤A.card →
       Lower A B T η d → Upper A B T η (2*p) →
       let bad := (A.powersetCard q).filter (fun S => ¬Lower S B T θ (d-g*p))
@@ -32,7 +32,7 @@ theorem sample (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
   let C := max (2/(b*θ)) (2/(b*θ*ρ))
   have cpos : 0<C := lt_of_lt_of_le (by positivity : 0<2/(b*θ)) (le_max_left ..)
   refine ⟨η,C,ep,cpos,?_⟩
-  intro A B T p d q pp p1 dp dc size half lo hi
+  intro U V _ _ A B T p d q pp p1 dp dc size half lo hi
   let R : Rules V U := ⟨A,B,T,η,d,2*p,b,K⟩
   change ((badSets R q θ (d-g*p)).card:ℝ)≤_
   have z : 1≤exp L := one_le_exp lp.le
@@ -69,4 +69,12 @@ theorem sample (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
     rw [div_mul_eq_mul_div,le_div_iff₀ (show 0<(4:ℝ)^q by positivity)]
     apply le_of_mul_le_mul_right _ (show 0<(exp L)^⌊b*t⌋₊ by positivity)
     linarith only [a1,a2]
+theorem sample (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
+    ∃ η C : ℝ,0<η ∧ 0<C ∧ ∀ (A : Finset U) (B : Finset V) (T : U → Finset V)
+      (p d : ℝ) (q : ℕ),0<p → p≤1 → 0≤d → d≤2*p → C≤p*q → 2*q≤A.card →
+      Lower A B T η d → Upper A B T η (2*p) →
+      let bad := (A.powersetCard q).filter (fun S => ¬Lower S B T θ (d-g*p))
+      (bad.card:ℝ)≤exp (-κ*q)*(A.card.choose q:ℝ) := by
+  obtain ⟨η,C,ep,Cp,all⟩ := universal θ g κ hp gp cp
+  exact ⟨η,C,ep,Cp,all U V⟩
 end OneSidedSampling

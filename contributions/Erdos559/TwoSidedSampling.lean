@@ -8,8 +8,8 @@ variable {V U : Type*} [DecidableEq V] [DecidableEq U]
 
 /-- Two independent scales may be prescribed for the samples. The full-target
 upper bound in the second pass is needed only on the sampled first class. -/
-theorem sample (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
-    ∃ η C : ℝ,0<η ∧ 0<C ∧ ∀ (A : Finset U) (B : Finset V) (T : U → Finset V) (S : V → Finset U),
+theorem universal (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
+    ∃ η C : ℝ,0<η ∧ 0<C ∧ ∀ (U V : Type*) [DecidableEq U] [DecidableEq V] (A : Finset U) (B : Finset V) (T : U → Finset V) (S : V → Finset U),
       (∀ x∈A,∀ y∈B,y∈T x ↔ x∈S y) → ∀ (p d : ℝ) (l r : ℕ),0<p → p≤1 → g*p/2≤d → d≤2*p →
       C≤p*l → C≤p*r → 2*l≤A.card → 2*r≤B.card → Lower A B T η d → Upper A B T η (2*p) →
       (∀ Q∈A.powersetCard l,Upper B Q S η (2*p)) →
@@ -17,11 +17,11 @@ theorem sample (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
         (fun z => ¬Lower z.1 z.2 T θ (d-g*p))
       (bad.card:ℝ)≤(exp (-κ*l)+exp (-κ*r))*(A.card.choose l:ℝ)*(B.card.choose r:ℝ) := by
   classical
-  obtain ⟨b,D,bp,Dp,second⟩ := OneSidedSampling.sample (U:=V) (V:=U) θ (g/2) κ hp (by positivity) cp
-  obtain ⟨e,K,ep,Kp,first⟩ := OneSidedSampling.sample (U:=U) (V:=V) b (g/2) κ bp (by positivity) cp
+  obtain ⟨b,D,bp,Dp,second⟩ := OneSidedSampling.universal θ (g/2) κ hp (by positivity) cp
+  obtain ⟨e,K,ep,Kp,first⟩ := OneSidedSampling.universal b (g/2) κ bp (by positivity) cp
   let η := min e b
   refine ⟨η,max K D,lt_min ep bp,Kp.trans_le (le_max_left ..),?_⟩
-  intro A B T S sym p d l r pp p1 dlo dhi kl kr la rb lo hi smallUpper
+  intro U V _ _ A B T S sym p d l r pp p1 dlo dhi kl kr la rb lo hi smallUpper
   have eη (n : ℕ) : η*n≤e*n := mul_le_mul_of_nonneg_right (min_le_left ..) (Nat.cast_nonneg _)
   have bη (n : ℕ) : η*n≤b*n := mul_le_mul_of_nonneg_right (min_le_right ..) (Nat.cast_nonneg _)
   let d' := d-g/2*p
@@ -29,7 +29,7 @@ theorem sample (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
   let F := (A.powersetCard l).filter (fun Q => ¬Lower Q B T b d')
   let H (Q : Finset U) := (B.powersetCard r).filter (fun Y => ¬Lower Y Q S θ (d'-g/2*p))
   have fm : (F.card:ℝ)≤exp (-κ*l)*(A.card.choose l:ℝ) :=
-    first A B T p d l pp p1 (by nlinarith only [mul_pos gp pp,dlo]) dhi ((le_max_left ..).trans kl) la
+    first U V A B T p d l pp p1 (by nlinarith only [mul_pos gp pp,dlo]) dhi ((le_max_left ..).trans kl) la
       (fun X xs xl Y ys yl => lo X xs ((eη _).trans xl) Y ys ((eη _).trans yl))
       (fun X xs xl => hi X xs ((eη _).trans xl))
   let P := A.powersetCard l
@@ -39,7 +39,7 @@ theorem sample (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
     have good : Lower Q B T b d' := by by_contra h; exact nf (mem_filter.mpr ⟨qp,h⟩)
     have sub := (mem_powersetCard.mp qp).1
     have g' := swap Q B T S b d' (fun x hx => sym x (sub hx)) good
-    have m := second B Q S p d' r pp p1 dp (by dsimp [d']; nlinarith only [dhi,mul_pos gp pp])
+    have m := second V U B Q S p d' r pp p1 dp (by dsimp [d']; nlinarith only [dhi,mul_pos gp pp])
       ((le_max_right ..).trans kr) rb g' (fun Y ys yl => smallUpper Q qp Y ys ((bη _).trans yl))
     simpa only [Z,card_product,card_singleton,one_mul] using m
   let bad := (P ×ˢ B.powersetCard r).filter (fun z => ¬Lower z.1 z.2 T θ (d-g*p))
@@ -68,4 +68,14 @@ theorem sample (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
   dsimp only
   change (bad.card:ℝ)≤_
   linarith only [m',h,h1,h2]
+theorem sample (θ g κ : ℝ) (hp : 0<θ) (gp : 0<g) (cp : 0<κ) :
+    ∃ η C : ℝ,0<η ∧ 0<C ∧ ∀ (A : Finset U) (B : Finset V) (T : U → Finset V) (S : V → Finset U),
+      (∀ x∈A,∀ y∈B,y∈T x ↔ x∈S y) → ∀ (p d : ℝ) (l r : ℕ),0<p → p≤1 → g*p/2≤d → d≤2*p →
+      C≤p*l → C≤p*r → 2*l≤A.card → 2*r≤B.card → Lower A B T η d → Upper A B T η (2*p) →
+      (∀ Q∈A.powersetCard l,Upper B Q S η (2*p)) →
+      let bad := (A.powersetCard l ×ˢ B.powersetCard r).filter
+        (fun z => ¬Lower z.1 z.2 T θ (d-g*p))
+      (bad.card:ℝ)≤(exp (-κ*l)+exp (-κ*r))*(A.card.choose l:ℝ)*(B.card.choose r:ℝ) := by
+  obtain ⟨η,C,ep,Cp,all⟩ := universal θ g κ hp gp cp
+  exact ⟨η,C,ep,Cp,all U V⟩
 end TwoSidedSampling
