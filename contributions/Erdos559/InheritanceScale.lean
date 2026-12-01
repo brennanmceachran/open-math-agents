@@ -1,11 +1,10 @@
 import contributions.Erdos559.PathGrowth
 namespace InheritanceScale
 open Real Filter
-theorem parameters (α β γ ξ e K δ : ℝ) (ap : 0<α) (bp : 0<β) (b1 : β≤1) (gp : 0<γ) (g1 : γ≤1)
+theorem uniform (α β γ ξ e K δ : ℝ) (ap : 0<α) (bp : 0<β) (b1 : β≤1) (gp : 0<γ) (g1 : γ≤1)
     (xp : 0<ξ) (xh : ξ<1/2) (ep : 0<e) (ep1 : e≤1) (dp : 0<δ) :
     ∀ᶠ N : ℕ in atTop,
-      let p := (N:ℝ)^(-1/2+ξ)
-      let n := ⌊α*N⌋₊
+      ∀ p : ℝ,(N:ℝ)^(-1/2+ξ) ≤ p → p ≤ 1 → ∀ n : ℕ,⌊α*N⌋₊ ≤ n →
       let q := ⌊γ*n*p/20⌋₊
       let r := ⌊β*n/4⌋₊
       let h := ⌈2*(n:ℝ)^2*p⌉₊
@@ -26,21 +25,22 @@ theorem parameters (α β γ ξ e K δ : ℝ) (ap : 0<α) (bp : 0<β) (b1 : β�
     dsimp [L]
     refine ⟨?_,?_,?_,?_,?_,?_,?_⟩ <;> linarith only [H0,H1,H2,H3,H4,H5]
   filter_upwards [grow (2*L/α) 1 1 (by positivity) one_pos one_pos,eventually_ge_atTop 4] with N param n4
-  let p := (N:ℝ)^(-1/2+ξ)
-  let n := ⌊α*N⌋₊
+  intro p pLow p1 n nLow
+  let u := (N:ℝ)^(-1/2+ξ)
   let q := ⌊γ*n*p/20⌋₊
   let r := ⌊β*n/4⌋₊
-  obtain ⟨n2,pp,p1,_,logUp,npUp,_⟩ := param
-  change 0<p at pp
-  change p≤1 at p1
-  change 2*L/α*log N≤N*p^2 at logUp
-  change 2*L/α≤N*p at npUp
+  obtain ⟨n2,up,_,_,rawLog,rawNp,_⟩ := param
+  change 0 < u at up
+  have pp : 0 < p := up.trans_le pLow
+  have nu : (0:ℝ) ≤ N := Nat.cast_nonneg _
+  have logUp : 2*L/α*log N ≤ N*p^2 := rawLog.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ up.le pLow 2) nu)
+  have npUp : 2*L/α ≤ N*p := rawNp.trans (mul_le_mul_of_nonneg_left pLow nu)
   have ln : 1≤log (N:ℝ) := (le_log_iff_exp_le (Nat.cast_pos.mpr (by omega : 0<N))).mpr
     ((show exp 1≤4 by linarith only [exp_one_lt_d9]).trans (by exact_mod_cast n4))
   obtain ⟨tγ,tβ,tα,te,tK,tδ,ten⟩ := terms
   have floor := Nat.lt_floor_add_one (α*N)
   have half : α*N/2≤(n:ℝ) := by
-    change α*N<(n:ℝ)+1 at floor
+    have floor : α*N<(n:ℝ)+1 := floor.trans_le (add_le_add (Nat.cast_le.mpr nLow) le_rfl)
     linarith only [floor,(div_le_iff₀ ap).mp npUp,ten,
       mul_le_mul_of_nonneg_left p1 (show 0≤(N:ℝ)*α by positivity)]
   have np : L≤n*p := by linarith only [(div_le_iff₀ ap).mp npUp,mul_le_mul_of_nonneg_right half pp.le]
@@ -79,4 +79,18 @@ theorem parameters (α β γ ξ e K δ : ℝ) (ap : 0<α) (bp : 0<β) (b1 : β�
     have h3 : 1≤48/β := (le_div_iff₀ bp).mpr (by linarith only [b1])
     linarith only [h1,dense,h2,mul_le_mul_of_nonneg_right h3 (show 0≤(n:ℝ)*p by positivity)]
   · linarith only [log_le_sub_one_of_pos (by norm_num : (0:ℝ)<4),ten,np]
+theorem parameters (α β γ ξ e K δ : ℝ) (ap : 0<α) (bp : 0<β) (b1 : β≤1) (gp : 0<γ) (g1 : γ≤1)
+    (xp : 0<ξ) (xh : ξ<1/2) (ep : 0<e) (ep1 : e≤1) (dp : 0<δ) :
+    ∀ᶠ N : ℕ in atTop,
+      let p := (N:ℝ)^(-1/2+ξ)
+      let n := ⌊α*N⌋₊
+      let q := ⌊γ*n*p/20⌋₊
+      let r := ⌊β*n/4⌋₊
+      let h := ⌈2*(n:ℝ)^2*p⌉₊
+      let m := e*q
+      0<N ∧ 0<p ∧ p≤1 ∧ 6 ≤ m ∧ 12*log N≤δ^2*p*m ∧ K≤p*q ∧ 2*q≤n ∧
+        4*(r:ℝ)≤β*n ∧ γ*n*p/40≤q ∧ β*n/8≤r ∧ (h:ℝ)≤3*n^2*p ∧
+        3*(N:ℝ)≤n^2*p ∧ 8*log N≤48/β*n*p ∧ log 4≤n*p := by
+  filter_upwards [uniform α β γ ξ e K δ ap bp b1 gp g1 xp xh ep ep1 dp,eventually_ge_atTop 1] with N run hn
+  exact run _ le_rfl (rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast hn) (by linarith)) _ le_rfl
 end InheritanceScale

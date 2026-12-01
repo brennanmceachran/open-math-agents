@@ -12,11 +12,10 @@ open scoped Classical
 /-- Uniform two-sided neighborhood inheritance for small prescribed lists.
 Every regular subgraph of the same binomial host admits the asserted deletion
 set. The input tolerance does not depend on the linear class fraction α. -/
-theorem whp (β γ θ ξ : ℝ) (bp : 0<β) (b1 : β≤1) (gp : 0<γ) (g1 : γ≤1) (tp : 0<θ) (t1 : θ≤1)
+theorem bySize (β γ θ ξ : ℝ) (bp : 0<β) (b1 : β≤1) (gp : 0<γ) (g1 : γ≤1) (tp : 0<θ) (t1 : θ≤1)
     (xp : 0<ξ) (xh : ξ<1/2) :
     ∃ e : ℝ,0<e ∧ ∀ α : ℝ,0<α → ∀ᶠ N : ℕ in atTop,
-      let p := (N:ℝ)^(-1/2+ξ)
-      let n := ⌊α*N⌋₊
+      ∀ p : ℝ,(N:ℝ)^(-1/2+ξ) ≤ p → p ≤ 1 → ∀ n : ℕ,⌊α*N⌋₊ ≤ n →
       let q := ⌊γ*n*p/20⌋₊
       let S := allEdges (Fin N)
       ∃ E⊆S.powerset,(∑ X∈E,wt S X p)≤(N+1:ℝ)^2*(2*exp (-6*log N))+2*exp (-(N:ℝ)) ∧
@@ -36,9 +35,9 @@ theorem whp (β γ θ ξ : ℝ) (bp : 0<β) (b1 : β≤1) (gp : 0<γ) (g1 : γ�
   intro α ap
   let a := min e 1
   have apos : 0<a := lt_min ep one_pos
-  filter_upwards [InheritanceScale.parameters α β γ ξ a K δ ap bp b1 gp g1 xp xh apos (min_le_right ..) δp] with N sc
-  let p := (N:ℝ)^(-1/2+ξ)
-  let n := ⌊α*N⌋₊
+  filter_upwards [InheritanceScale.uniform α β γ ξ a K δ ap bp b1 gp g1 xp xh apos (min_le_right ..) δp] with N sc
+  intro p above atMost n large
+  specialize sc p above atMost n large
   let q := ⌊γ*n*p/20⌋₊
   let r := ⌊β*n/4⌋₊
   let h := ⌈2*(n:ℝ)^2*p⌉₊
@@ -100,4 +99,22 @@ theorem whp (β γ θ ξ : ℝ) (bp : 0<β) (b1 : β≤1) (gp : 0<γ) (g1 : γ�
   have nmem := miss X (mem_sdiff.mpr ⟨xs,fun h => avoid (mem_union_right _ h)⟩) z hz
   simp only [E,dif_pos hz] at nmem
   exact (cert z hz).2.2 X (mem_sdiff.mpr ⟨xs,nmem⟩) fine act G sg reg
+theorem whp (β γ θ ξ : ℝ) (bp : 0<β) (b1 : β≤1) (gp : 0<γ) (g1 : γ≤1) (tp : 0<θ) (t1 : θ≤1)
+    (xp : 0<ξ) (xh : ξ<1/2) :
+    ∃ e : ℝ,0<e ∧ ∀ α : ℝ,0<α → ∀ᶠ N : ℕ in atTop,
+      let p := (N:ℝ)^(-1/2+ξ)
+      let n := ⌊α*N⌋₊
+      let q := ⌊γ*n*p/20⌋₊
+      let S := allEdges (Fin N)
+      ∃ E⊆S.powerset,(∑ X∈E,wt S X p)≤(N+1:ℝ)^2*(2*exp (-6*log N))+2*exp (-(N:ℝ)) ∧
+        ∀ X∈S.powerset\E,∀ A B : Finset (Fin N),Disjoint A B → A.card=n → B.card=n →
+        ∀ (G : SimpleGraph (Fin N)) [DecidableRel G.Adj],G≤graph X → RegularPair G p e A B →
+        ∃ D : Finset (Fin N),(D.card:ℝ)≤β*n ∧ ∀ v∉A∪B∪D,∀ Y⊆A,Y.card=q → (∀ y∈Y,(graph X).Adj v y) →
+      (RegularPair G p θ Y B ∧ |(G.edgeDensity Y B:ℝ)-(G.edgeDensity A B:ℝ)|≤θ*p) ∧
+      ∀ w∉A∪B∪D,∀ Z⊆B,Z.card=q → (∀ z∈Z,(graph X).Adj w z) →
+        RegularPair G p θ Y Z ∧ |(G.edgeDensity Y Z:ℝ)-(G.edgeDensity A B:ℝ)|≤θ*p := by
+  obtain ⟨e,ep,run⟩ := bySize β γ θ ξ bp b1 gp g1 tp t1 xp xh
+  refine ⟨e,ep,fun α ap => ?_⟩
+  filter_upwards [run α ap,eventually_ge_atTop 1] with N choose hn
+  exact choose _ le_rfl (rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast hn) (by linarith)) _ le_rfl
 end NeighborhoodInheritanceHost
