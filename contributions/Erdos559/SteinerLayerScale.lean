@@ -24,9 +24,9 @@ theorem log_budget (q m : ℕ) (δ : ℝ) (dp : 0<δ) :
     mul_le_mul_of_nonneg_left lg3 (show 0≤3*(m:ℝ) by positivity),
     mul_nonneg (show 0≤(3+2000*(q:ℝ)) by positivity) (pow_nonneg (by linarith : 0≤log (N:ℝ)) 3)]
 
-theorem full_host (s : ℕ) (sp : 0<s) (ε α ρ δ : ℝ) (ep : 0<ε) (ap : 0<α) (a1 : α≤1)
+theorem full_host_above (minimum : ℕ) (s : ℕ) (sp : 0<s) (ε α ρ δ : ℝ) (ep : 0<ε) (ap : 0<α) (a1 : α≤1)
     (loss : 16*ρ≤α/3200*α) (dp : 0<δ) (dh : δ<1/2) :
-    ∃ q : ℕ, q.Prime ∧ ∀ η : ℝ, 0<η → η≤1 → ∀ᶠ n : ℕ in atTop,
+    ∃ q : ℕ, minimum≤q ∧ q.Prime ∧ ∀ η : ℝ, 0<η → η≤1 → ∀ᶠ n : ℕ in atTop,
       ∃ N : ℕ, n≤N ∧ N≤q*n ∧ ∃ S : Finset (Finset (Fin N)),
       (∀ B∈S,B.card=q) ∧ (∀ x y : Fin N, x≠y → (S.filter (fun B => x∈B ∧ y∈B)).card=1) ∧
       let u := (N:ℝ)^(-1/2+δ)
@@ -42,8 +42,8 @@ theorem full_host (s : ℕ) (sp : 0<s) (ε α ρ δ : ℝ) (ep : 0<ε) (ap : 0<�
         ∃ E⊆(ground M).powerset, (∑ X∈E,wt (ground M) X (log N/N))≤2/(N:ℝ)^4 ∧
           ∀ X∈(ground M).powerset\E, ((gamma M X Y).edgeFinset.card:ℝ)≤(n:ℝ)^(3/2+2*δ) := by
   classical
-  obtain ⟨q,prime,base⟩ := SteinerFirstStage.exists_host s sp ε α ρ δ ep ap a1 loss dp dh
-  refine ⟨q,prime,?_⟩
+  obtain ⟨q,mq,prime,base⟩ := SteinerFirstStage.exists_host_above minimum s sp ε α ρ δ ep ap a1 loss dp dh
+  refine ⟨q,mq,prime,?_⟩
   intro η etap eta1
   let a : ℝ := 3/2+δ
   let b := a+δ/2
@@ -91,5 +91,25 @@ theorem full_host (s : ℕ) (sp : 0<s) (ε α ρ δ : ℝ) (ep : 0<ε) (ap : 0<�
        _ ≤ (q:ℝ)^b*(n:ℝ)^b := by rw [←mul_rpow (Nat.cast_nonneg _) np.le]; exact rpow_le_rpow Np.le (by exact_mod_cast Nq) bp
        _ ≤ (n:ℝ)^(δ/2)*(n:ℝ)^b := mul_le_mul_of_nonneg_right pad (rpow_nonneg np.le _)
        _ = _ := by rw [←rpow_add np]; dsimp [b,a]; congr 1; ring
+theorem full_host (s : ℕ) (sp : 0<s) (ε α ρ δ : ℝ) (ep : 0<ε) (ap : 0<α) (a1 : α≤1)
+    (loss : 16*ρ≤α/3200*α) (dp : 0<δ) (dh : δ<1/2) :
+    ∃ q : ℕ, q.Prime ∧ ∀ η : ℝ, 0<η → η≤1 → ∀ᶠ n : ℕ in atTop,
+      ∃ N : ℕ, n≤N ∧ N≤q*n ∧ ∃ S : Finset (Finset (Fin N)),
+      (∀ B∈S,B.card=q) ∧ (∀ x y : Fin N, x≠y → (S.filter (fun B => x∈B ∧ y∈B)).card=1) ∧
+      let u := (N:ℝ)^(-1/2+δ)
+      let p := 1-(1-u)^(q.choose 2)
+      let D := p*(((N-1)/(q-1):ℕ):ℝ)
+      ∀ Bad⊆(allEdges (Fin N)).powerset, (∑ X∈Bad,wt (allEdges (Fin N)) X u)≤1/100 →
+        ∃ Y⊆S, Good N q s ε α ρ η p Y ∧ 0<wt S Y p ∧
+        (∑ X∈Bad.filter (fun X => active S pairs X=Y),wt (allEdges (Fin N)) X u)≤(1/10)*wt S Y p ∧
+        ∃ z : ℕ, (1-η)*D≤z ∧ (z:ℝ)≤(1+η)*D ∧ ∃ M : Fin z → Finset (Finset (Fin N)),
+        (∀ i, M i ⊆ Y ∧ (M i:Set (Finset (Fin N))).PairwiseDisjoint id ∧
+          (1-η)*N≤((SteinerAlmostMatchings.covers (M i)).card:ℝ)) ∧
+        (∀ i j,i≠j → Disjoint (M i) (M j)) ∧
+        ∃ E⊆(ground M).powerset, (∑ X∈E,wt (ground M) X (log N/N))≤2/(N:ℝ)^4 ∧
+          ∀ X∈(ground M).powerset\E, ((gamma M X Y).edgeFinset.card:ℝ)≤(n:ℝ)^(3/2+2*δ) := by
+  obtain ⟨q,_,prime,rest⟩ := full_host_above 0 s sp ε α ρ δ ep ap a1 loss dp dh
+  exact ⟨q,prime,rest⟩
+#print axioms full_host_above
 #print axioms full_host
 end SteinerLayerScale

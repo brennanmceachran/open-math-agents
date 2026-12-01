@@ -6,9 +6,9 @@ open SteinerFrequentHost SteinerMarginals SteinerBinomialCoupling SteinerSampled
 
 /-- A first-stage host at every large target order, retaining a specified
 binomial high-probability property after conditional edge thinning. -/
-theorem exists_host (s : ℕ) (sp : 0<s) (ε α ρ δ : ℝ) (ep : 0<ε) (ap : 0<α) (a1 : α≤1)
+theorem exists_host_above (minimum : ℕ) (s : ℕ) (sp : 0<s) (ε α ρ δ : ℝ) (ep : 0<ε) (ap : 0<α) (a1 : α≤1)
     (loss : 16*ρ≤α/3200*α) (dp : 0<δ) (dh : δ<1/2) :
-    ∃ q : ℕ, q.Prime ∧ ∀ η : ℝ, 0<η → η≤1 →
+    ∃ q : ℕ, minimum≤q ∧ q.Prime ∧ ∀ η : ℝ, 0<η → η≤1 →
       ∀ᶠ n : ℕ in atTop, ∃ N : ℕ, n≤N ∧ N≤q*n ∧ ∃ S : Finset (Finset (Fin N)),
       (∀ B∈S, B.card=q) ∧ (∀ x y : Fin N, x≠y → (S.filter (fun B => x∈B ∧ y∈B)).card=1) ∧
       let u := (N:ℝ)^(-1/2+δ)
@@ -19,11 +19,12 @@ theorem exists_host (s : ℕ) (sp : 0<s) (ε α ρ δ : ℝ) (ep : 0<ε) (ap : 0
   let T := limit ε (ramseyBound s)
   let β := α/3200
   have bet : 0<β := by dsimp [β]; positivity
-  obtain ⟨q,hq,prime⟩ := Nat.exists_infinite_primes ⌈16*T/(β^2*α)⌉₊
+  obtain ⟨q,h,prime⟩ := Nat.exists_infinite_primes (max minimum ⌈16*T/(β^2*α)⌉₊)
+  have hq := (le_max_right minimum _).trans h
   have qsize : 16*(T:ℝ)≤β^2*α*q := by
     have hq' : 16*T/(β^2*α)≤(q:ℝ) := (Nat.le_ceil _).trans (Nat.cast_le.mpr hq)
     linarith only [(div_le_iff₀ (mul_pos (sq_pos_of_pos bet) ap)).mp hq']
-  refine ⟨q,prime,?_⟩
+  refine ⟨q,(le_max_left ..).trans h,prime,?_⟩
   intro η etap eta1
   obtain ⟨n₀,main⟩ := eventually_atTop.mp (host_selection q s prime.two_le sp ε α ρ η ep ap a1 loss etap eta1 qsize)
   let h : ℝ := 3/2+δ
@@ -62,5 +63,18 @@ theorem exists_host (s : ℕ) (sp : 0<s) (ε α ρ δ : ℝ) (ep : 0<ε) (ap : 0
   calc 3*p*(N:ℝ)^2 ≤ 3*(q.choose 2:ℝ)*(u*(N:ℝ)^2) := by nlinarith only [mul_le_mul_of_nonneg_right pu (sq_nonneg (N:ℝ))]
        _ ≤ 3*(q.choose 2:ℝ)*((q:ℝ)^h*(n:ℝ)^h) := by rw [eqv]; gcongr
        _ ≤ _ := by linarith only [mul_le_mul_of_nonneg_right bn (rpow_nonneg np.le h)]
+theorem exists_host (s : ℕ) (sp : 0<s) (ε α ρ δ : ℝ) (ep : 0<ε) (ap : 0<α) (a1 : α≤1)
+    (loss : 16*ρ≤α/3200*α) (dp : 0<δ) (dh : δ<1/2) :
+    ∃ q : ℕ, q.Prime ∧ ∀ η : ℝ, 0<η → η≤1 →
+      ∀ᶠ n : ℕ in atTop, ∃ N : ℕ, n≤N ∧ N≤q*n ∧ ∃ S : Finset (Finset (Fin N)),
+      (∀ B∈S, B.card=q) ∧ (∀ x y : Fin N, x≠y → (S.filter (fun B => x∈B ∧ y∈B)).card=1) ∧
+      let u := (N:ℝ)^(-1/2+δ)
+      let p := 1-(1-u)^(q.choose 2)
+      ∀ Bad⊆(allEdges (Fin N)).powerset, (∑ X∈Bad,wt (allEdges (Fin N)) X u)≤1/100 →
+        ∃ Y⊆S, Good N q s ε α ρ η p Y ∧ ((host Y).edgeFinset.card:ℝ)≤(n:ℝ)^(3/2+2*δ) ∧ 0<wt S Y p ∧
+        (∑ X∈Bad.filter (fun X => active S pairs X=Y),wt (allEdges (Fin N)) X u)≤(1/10)*wt S Y p := by
+  obtain ⟨q,_,prime,rest⟩ := exists_host_above 0 s sp ε α ρ δ ep ap a1 loss dp dh
+  exact ⟨q,prime,rest⟩
+#print axioms exists_host_above
 #print axioms exists_host
 end SteinerFirstStage
