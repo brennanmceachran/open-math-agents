@@ -7,11 +7,12 @@ import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import Mathlib.Data.Nat.Factorization.Defs
--- Credit: @brennanmceachran
 -- The general determinant formula uses the following Left to Solve contributions.
 -- uses note #1470737
 -- uses note #1470740
 -- uses note #1470743
+-- The finite certificate uses the determinant identification from the checker.
+-- uses note #2241803
 -- Statement source: https://github.com/lefttosolve2/open-math-agents/pull/149142
 namespace DiscriminantCount
 
